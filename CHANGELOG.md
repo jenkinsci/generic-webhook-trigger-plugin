@@ -2,6 +2,31 @@
 
 Changelog of generic-webhook-trigger-plugin.
 
+## 2.5.0 (2026-11-28)
+
+### Features
+
+-  request body size limit ([c0c4a](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/c0c4a8cf3f6e120) Tomas Bjerre)  
+
+### Dependency updates
+
+- bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer ([8dfaf](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/8dfafc5baa20732) dependabot[bot])  
+- bump se.bjurr.violations:violations-maven-plugin ([5c707](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/5c707b929a8405f) dependabot[bot])  
+### Other changes
+
+**Merge pull request #393 from jenkinsci/dependabot/maven/com.googlecode.owasp-java-html-sanitizer-owasp-java-html-sanitizer-20260101.1**
+
+* chore(deps): bump com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer from 20240325.1 to 20260101.1 
+
+[c04cf](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/c04cf0fe61a11f9) Tomas Bjerre *2026-09-19 14:35:30*
+
+**Merge pull request #378 from jenkinsci/dependabot/maven/se.bjurr.violations-violations-maven-plugin-3.1.0**
+
+* chore(deps): bump se.bjurr.violations:violations-maven-plugin from 2.2.0 to 3.1.0 
+
+[29598](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/29598165e300f1a) Tomas Bjerre *2026-09-18 16:34:49*
+
+
 ## 2.4.3 (2026-08-31)
 
 ### Bug Fixes
