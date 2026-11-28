@@ -110,6 +110,16 @@ The hosts can optionally also be verified with [HMAC](https://en.wikipedia.org/w
 
 ![Whitelist](/sandbox/whitelist.png)
 
+## Request body size limit
+
+The plugin limits how much of a request body it will read into memory, to avoid excessive memory usage from very large requests. Requests whose body exceeds this limit are rejected with an HTTP `413` response.
+
+The default limit is `10485760` bytes (10 MiB). It can be changed with the Java system property `org.jenkinsci.plugins.gwt.GenericWebHookRequestReceiver.maxRequestBodyBytes`, for example:
+
+```
+-Dorg.jenkinsci.plugins.gwt.GenericWebHookRequestReceiver.maxRequestBodyBytes=20971520
+```
+
 ## Troubleshooting
 
 If you want to fiddle with the plugin, you may use this repo: <https://github.com/tomasbjerre/jenkins-configuration-as-code-sandbox>

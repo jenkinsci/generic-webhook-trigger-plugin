@@ -4,6 +4,7 @@ import static com.google.common.base.Charsets.UTF_8;
 import static java.util.logging.Level.FINE;
 import static java.util.logging.Level.INFO;
 import static java.util.logging.Level.SEVERE;
+import static java.util.logging.Level.WARNING;
 import static org.jenkinsci.plugins.gwt.GenericResponse.jsonResponse;
 import static org.kohsuke.stapler.HttpResponses.ok;
 
@@ -28,7 +29,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import jenkins.util.SystemProperties;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.io.input.BoundedInputStream;
 import org.jenkinsci.plugins.gwt.jobfinder.JobFinder;
 import org.jenkinsci.plugins.gwt.whitelist.WhitelistException;
 import org.jenkinsci.plugins.gwt.whitelist.WhitelistVerifier;
@@ -59,10 +62,35 @@ public class GenericWebHookRequestReceiver extends CrumbExclusion implements Unp
     private static final String URL_NAME = "generic-webhook-trigger";
     private static final Logger LOGGER = Logger.getLogger(GenericWebHookRequestReceiver.class.getName());
 
+    /** Can be overridden with the system property named by {@link #MAX_REQUEST_BODY_BYTES_PROPERTY}. */
+    private static final long DEFAULT_MAX_REQUEST_BODY_BYTES = 10L * 1024 * 1024;
+
+    private static final String MAX_REQUEST_BODY_BYTES_PROPERTY =
+            GenericWebHookRequestReceiver.class.getName() + ".maxRequestBodyBytes";
+
+    @VisibleForTesting
+    static final long MAX_REQUEST_BODY_BYTES =
+            SystemProperties.getLong(MAX_REQUEST_BODY_BYTES_PROPERTY, DEFAULT_MAX_REQUEST_BODY_BYTES);
+
     public HttpResponse doInvoke(final StaplerRequest2 request) {
         if (request.getMethod().equals("OPTIONS")) {
             LOGGER.log(INFO, "Ignoring OPTIONS");
             return HttpResponses.ok();
+        }
+
+        final long declaredContentLength = request.getContentLengthLong();
+        if (declaredContentLength > MAX_REQUEST_BODY_BYTES) {
+            LOGGER.log(
+                    WARNING,
+                    "Rejecting request from "
+                            + request.getRemoteHost()
+                            + " with Content-Length "
+                            + declaredContentLength
+                            + " exceeding the maximum allowed size of "
+                            + MAX_REQUEST_BODY_BYTES
+                            + " bytes.");
+            return jsonResponse(
+                    413, "Request body exceeds the maximum allowed size of " + MAX_REQUEST_BODY_BYTES + " bytes.");
         }
 
         String postContent = null;
@@ -74,6 +102,9 @@ public class GenericWebHookRequestReceiver extends CrumbExclusion implements Unp
             parameterMap = request.getParameterMap();
 
             postContent = this.getPostContentAsJson(request);
+        } catch (final RequestBodyTooLargeException e) {
+            LOGGER.log(WARNING, e.getMessage());
+            return jsonResponse(413, e.getMessage());
         } catch (final IOException e) {
             LOGGER.log(SEVERE, "", e);
             return jsonResponse(500, "Unable to read inputstream: " + e.getMessage());
@@ -106,7 +137,23 @@ public class GenericWebHookRequestReceiver extends CrumbExclusion implements Unp
             return GSON.toJson(data);
         }
         final ServletInputStream inputStream = request.getInputStream();
-        return IOUtils.toString(inputStream, UTF_8.name());
+        final BoundedInputStream boundedInputStream = BoundedInputStream.builder()
+                .setInputStream(inputStream)
+                .setMaxCount(MAX_REQUEST_BODY_BYTES + 1)
+                .get();
+        final String content = IOUtils.toString(boundedInputStream, UTF_8.name());
+        if (boundedInputStream.getCount() > MAX_REQUEST_BODY_BYTES) {
+            throw new RequestBodyTooLargeException(
+                    "Request body exceeds the maximum allowed size of " + MAX_REQUEST_BODY_BYTES + " bytes.");
+        }
+        return content;
+    }
+
+    /** Thrown when the request body stream delivers more bytes than {@link #MAX_REQUEST_BODY_BYTES} allows. */
+    private static final class RequestBodyTooLargeException extends IOException {
+        RequestBodyTooLargeException(final String message) {
+            super(message);
+        }
     }
 
     @VisibleForTesting
