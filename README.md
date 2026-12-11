@@ -36,7 +36,7 @@ It can trigger on any webhook, like:
 - [Bitbucket Cloud](https://confluence.atlassian.com/bitbucket/manage-webhooks-735643732.html)
 - [Bitbucket Server](https://confluence.atlassian.com/bitbucketserver/managing-webhooks-in-bitbucket-server-938025878.html)
 - [GitHub](https://developer.github.com/webhooks/)
-- [GitLab](https://docs.gitlab.com/ce/user/project/integrations/webhooks.html)
+- [GitLab](https://docs.gitlab.com/user/project/integrations/webhooks/)
 - [Gogs](https://gogs.io/docs/features/webhook) and [Gitea](https://docs.gitea.io/en-us/webhooks/)
 - [Assembla](https://blog.assembla.com/AssemblaBlog/tabid/12618/bid/107614/Assembla-Bigplans-Integration-How-To.aspx)
 - [Jira](https://developer.atlassian.com/server/jira/platform/webhooks/)
