@@ -9,7 +9,7 @@ import hudson.model.listeners.SaveableListener;
 import hudson.security.ACL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -21,7 +21,19 @@ import org.acegisecurity.context.SecurityContextHolder;
 
 public class JobFinderImpersonater {
     private static Logger LOGGER = Logger.getLogger(JobFinderImpersonater.class.getName());
-    private static final Map<String, ParameterizedJob> JOBS_WITH_GWT = new ConcurrentHashMap<>();
+
+    /**
+     * Full names of jobs that have a {@link org.jenkinsci.plugins.gwt.GenericTrigger}, kept so that
+     * a token-authenticated request does not have to walk every item in Jenkins to find its
+     * candidates. Only names are cached, never job instances: {@code Jenkins.reload()} ("Reload
+     * Configuration from Disk") replaces every job object but does not fire the {@link ItemListener}
+     * callbacks below, so a cached instance would go stale and get used to schedule a build on a job
+     * object Jenkins itself no longer considers current (see JENKINS-76590 / issue #394). Resolving
+     * the name against the live Jenkins instance on every lookup means the cache can never return a
+     * stale object, and an over-inclusive (e.g. not-yet-evicted) name is harmless: the caller always
+     * re-checks the live job's actual current triggers before doing anything with it.
+     */
+    private static final Set<String> JOBS_WITH_GWT = ConcurrentHashMap.newKeySet();
 
     @Extension
     public static class JobItemListener extends ItemListener {
@@ -74,15 +86,15 @@ public class JobFinderImpersonater {
 
     public List<ParameterizedJob> getAllParameterizedJobs(final boolean impersonate) {
         if (LOGGER.isLoggable(Level.FINEST)) {
-            LOGGER.finest("There are " + this.JOBS_WITH_GWT.size() + " jobs in cache:");
-            final TreeSet<String> sortedSet = new TreeSet<>(this.JOBS_WITH_GWT.keySet());
+            LOGGER.finest("There are " + JOBS_WITH_GWT.size() + " jobs in cache:");
+            final TreeSet<String> sortedSet = new TreeSet<>(JOBS_WITH_GWT);
             for (final String job : sortedSet) {
                 LOGGER.finest("  " + job);
             }
         }
         if (impersonate) {
             LOGGER.log(Level.FINE, "Using the cache");
-            return new ArrayList<>(this.JOBS_WITH_GWT.values());
+            return resolveCachedJobs();
         }
         LOGGER.log(
                 Level.FINE,
@@ -90,6 +102,27 @@ public class JobFinderImpersonater {
                         + "SYSTEM is only impersonated when using a token."
                         + " If SYSTEM is not impersonated, only jobs available for the currently authenticated user is found.");
         return doGetAllParameterizedJobs(impersonate);
+    }
+
+    /**
+     * Resolves each cached full name against the live Jenkins instance, under SYSTEM, instead of
+     * returning a possibly stale cached job instance. A name that no longer resolves (job deleted
+     * or renamed since it was cached) is silently skipped.
+     */
+    private static List<ParameterizedJob> resolveCachedJobs() {
+        final List<ParameterizedJob> jobs = new ArrayList<>();
+        final SecurityContext orig = ACL.impersonate(ACL.SYSTEM);
+        try {
+            for (final String fullName : JOBS_WITH_GWT) {
+                final ParameterizedJob job = Jenkins.get().getItemByFullName(fullName, ParameterizedJob.class);
+                if (job != null) {
+                    jobs.add(job);
+                }
+            }
+        } finally {
+            SecurityContextHolder.setContext(orig);
+        }
+        return jobs;
     }
 
     private static List<ParameterizedJob> doGetAllParameterizedJobs(final boolean impersonate) {
@@ -112,7 +145,9 @@ public class JobFinderImpersonater {
             final boolean hasGenericTrigger =
                     GenericTriggerFinder.findGenericTrigger(parameterizedJob.getTriggers()) != null;
             if (hasGenericTrigger) {
-                JOBS_WITH_GWT.put(parameterizedJob.getFullName(), parameterizedJob);
+                JOBS_WITH_GWT.add(parameterizedJob.getFullName());
+            } else {
+                JOBS_WITH_GWT.remove(parameterizedJob.getFullName());
             }
         }
     }
