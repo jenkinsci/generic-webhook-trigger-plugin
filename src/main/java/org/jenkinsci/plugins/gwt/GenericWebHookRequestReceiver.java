@@ -42,6 +42,7 @@ import org.kohsuke.stapler.StaplerRequest2;
 public class GenericWebHookRequestReceiver extends CrumbExclusion implements UnprotectedRootAction {
 
     private static final String TOKEN_PARAM = "token";
+    private static final String BEARER_PREFIX = "Bearer ";
 
     /** A value of -1 will make sure the quiet period of the job will be used. */
     private static final int RESPECT_JOBS_QUIET_PERIOD = -1;
@@ -166,8 +167,11 @@ public class GenericWebHookRequestReceiver extends CrumbExclusion implements Unp
         }
         if (headers.containsKey("authorization")) {
             for (final String candidateValue : headers.get("authorization")) {
-                if (candidateValue.startsWith("Bearer ")) {
-                    return candidateValue.substring(7);
+                // The "Bearer" auth-scheme token is case-insensitive per RFC 7235 section 2.1;
+                // some clients and proxies send it lower-cased.
+                if (candidateValue.length() >= BEARER_PREFIX.length()
+                        && candidateValue.substring(0, BEARER_PREFIX.length()).equalsIgnoreCase(BEARER_PREFIX)) {
+                    return candidateValue.substring(BEARER_PREFIX.length());
                 }
             }
         }

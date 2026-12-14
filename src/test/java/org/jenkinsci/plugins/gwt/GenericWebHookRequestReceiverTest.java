@@ -131,6 +131,22 @@ class GenericWebHookRequestReceiverTest {
     }
 
     @Test
+    void testThatHeaderAuthorizationBearerTokenIsCaseInsensitive() {
+        // Issue #395: the "Bearer" auth-scheme token is case-insensitive per RFC 7235 section
+        // 2.1, but some clients and proxies send it lower-cased, which used to be rejected with
+        // "No token was supplied" even though a token was in fact given.
+        final GenericWebHookRequestReceiver sut = new GenericWebHookRequestReceiver();
+        final Map<String, List<String>> headers = of( //
+                "authorization", newArrayList("bearer baererTokenValue"));
+        final Map<String, String[]> parameterMap = newHashMap();
+
+        final String actual = sut.getGivenToken(headers, parameterMap);
+
+        assertThat(actual) //
+                .isEqualTo("baererTokenValue");
+    }
+
+    @Test
     void testThatHeadersCanBeTransformedToList() {
         final GenericWebHookRequestReceiver sut = new GenericWebHookRequestReceiver();
 
