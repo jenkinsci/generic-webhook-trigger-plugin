@@ -2,6 +2,21 @@
 
 Changelog of generic-webhook-trigger-plugin.
 
+## 2.5.2 (2026-12-14)
+
+### Bug Fixes
+
+-  accept a case-insensitive Bearer auth-scheme token ([a52e2](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/a52e2272269fa3d) Tomas Bjerre)  
+
+### Other changes
+
+**Merge pull request #402 from jenkinsci/fix/issue-395-bearer-token-case-insensitive**
+
+* fix: accept a case-insensitive Bearer auth-scheme token 
+
+[0ec71](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/0ec71a394d17078) Tomas Bjerre *2026-12-14 11:00:59*
+
+
 ## 2.5.1 (2026-12-14)
 
 ### Bug Fixes
