@@ -2,6 +2,7 @@ package org.jenkinsci.plugins.gwt;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import hudson.model.FreeStyleProject;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -74,5 +75,31 @@ class GenericWebHookRequestReceiverRealRequestTest {
         }
 
         assertThat(connection.getResponseCode()).isEqualTo(413);
+    }
+
+    @Test
+    void lowerCaseBearerSchemeStillAuthenticates(final JenkinsRule j) throws Exception {
+        // Issue #395: a request authenticated with a lower-cased "bearer" auth-scheme token
+        // (RFC 7235 section 2.1 makes it case-insensitive; some clients and proxies send it
+        // lower-cased) used to be rejected with "No token was supplied" at this exact network
+        // boundary, even though a token was in fact given.
+        final FreeStyleProject project = j.createFreeStyleProject("repro");
+        final GenericTrigger genericTrigger = new GenericTrigger(null, null, null);
+        genericTrigger.setToken("secrettoken");
+        project.addTrigger(genericTrigger);
+        genericTrigger.start(project, true);
+        project.save();
+
+        final URL url = new URL(j.getURL(), "generic-webhook-trigger/invoke");
+        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/json");
+        connection.setRequestProperty("Authorization", "bearer secrettoken");
+        try (OutputStream out = connection.getOutputStream()) {
+            out.write("{}".getBytes(StandardCharsets.UTF_8));
+        }
+
+        assertThat(connection.getResponseCode()).isEqualTo(200);
     }
 }
