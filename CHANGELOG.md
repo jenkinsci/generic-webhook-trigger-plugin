@@ -2,6 +2,27 @@
 
 Changelog of generic-webhook-trigger-plugin.
 
+## 2.5.1 (2026-12-14)
+
+### Bug Fixes
+
+-  resolve cached jobs by name instead of caching stale instances ([351f4](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/351f435f29fd5b1) Tomas Bjerre)  
+
+### Other changes
+
+**Merge pull request #401 from jenkinsci/fix/issue-394-stale-job-cache-after-reload**
+
+* fix: resolve cached jobs by name instead of caching stale instances 
+
+[6a38d](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/6a38d64709124c1) Tomas Bjerre *2026-12-14 09:22:11*
+
+**Merge pull request #396 from ChetanChekuri/docs/docs-fix-broken-gitlab-docs-link**
+
+* docs: fix broken GitLab docs link 
+
+[7e0d1](https://github.com/jenkinsci/generic-webhook-trigger-plugin/commit/7e0d122be83678b) Tomas Bjerre *2026-12-11 10:00:55*
+
+
 ## 2.5.0 (2026-11-28)
 
 ### Features
